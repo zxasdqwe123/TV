@@ -23,8 +23,20 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           yes | "$SDKMANAGER" "platforms;android-37.2" "build-tools;36.0.0" || true
 
-      - name: Create local.properties
-        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+      - name: Prepare local.properties and CI keystore
+        run: |
+          keytool -genkeypair -v -keystore "$PWD/ci.keystore" -alias ci \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=CI, OU=Dev, O=Dev, L=X, ST=X, C=CN" >/dev/null 2>&1
+          cat > local.properties <<EOF
+          sdk.dir=$ANDROID_HOME
+          storeFile=$PWD/ci.keystore
+          keyAlias=ci
+          storePassword=android
+          keyPassword=android
+          EOF
+          cat local.properties
 
       - name: Build mobile debug
         run: |
